@@ -1,5 +1,3 @@
-package model;
-
-public class Role {
-    
-}
+package id.PesanTiket.tiket.model;
+ 
+public enum Role { ADMIN, USER }

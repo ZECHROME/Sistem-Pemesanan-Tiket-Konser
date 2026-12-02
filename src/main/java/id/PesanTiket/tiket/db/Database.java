@@ -1,97 +1,76 @@
-package db;
-
+package id.PesanTiket.tiket.db;
+ 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.Properties;
 
-public class Database {
-    private static final String URL = "jdbc:sqlite:tiket_konser.db";
-
-    public static Connection getConnection() throws SQLException {
-        Connection conn = DriverManager.getConnection(URL);
-        try (Statement st = conn.createStatement()) {
-            st.execute("PRAGMA foreign_keys = ON");
+import id.PesanTiket.tiket.util.AppException;
+ 
+/**
+ * Pembuat koneksi JDBC. Konfigurasi dibaca dari file db.properties di folder kerja;
+ * bila tidak ada, dipakai db.properties bawaan di dalam JAR (src/main/resources).
+ */
+public final class Database {
+ 
+    private static final Properties PROPS = new Properties();
+    private static boolean sudahDibaca = false;
+ 
+    private Database() { }
+ 
+    private static synchronized void bacaKonfigurasi() throws AppException {
+        if (sudahDibaca) {
+            return;
         }
-        return conn;
-    }
-
-    public static void init() {
+        Path luar = Paths.get("db.properties");
         try {
-            Class.forName("org.sqlite.JDBC");
-        } catch (ClassNotFoundException e) {
-            throw new RuntimeException("Driver SQLite (sqlite-jdbc .jar) belum ditambahkan ke project.", e);
-        }
-
-        String[] schema = {
-            "CREATE TABLE IF NOT EXISTS users ("
-                + "id_user INTEGER PRIMARY KEY AUTOINCREMENT,"
-                + "username TEXT NOT NULL UNIQUE,"
-                + "nama TEXT NOT NULL,"
-                + "password TEXT NOT NULL,"
-                + "role TEXT NOT NULL CHECK (role IN ('ADMIN','PETUGAS')))",
-
-            "CREATE TABLE IF NOT EXISTS konser ("
-                + "id_konser INTEGER PRIMARY KEY AUTOINCREMENT,"
-                + "nama_konser TEXT NOT NULL,"
-                + "artis TEXT,"
-                + "venue TEXT,"
-                + "tgl_konser TEXT NOT NULL)",
-
-            "CREATE TABLE IF NOT EXISTS tiket ("
-                + "id_tiket INTEGER PRIMARY KEY AUTOINCREMENT,"
-                + "id_konser INTEGER NOT NULL REFERENCES konser(id_konser) ON DELETE CASCADE,"
-                + "jenis TEXT NOT NULL,"
-                + "harga INTEGER NOT NULL,"
-                + "stok INTEGER NOT NULL)",
-
-            "CREATE TABLE IF NOT EXISTS pelanggan ("
-                + "id_pelanggan INTEGER PRIMARY KEY AUTOINCREMENT,"
-                + "nama TEXT NOT NULL,"
-                + "no_hp TEXT NOT NULL,"
-                + "email TEXT,"
-                + "membership INTEGER NOT NULL DEFAULT 0)",
-
-            "CREATE TABLE IF NOT EXISTS pemesanan ("
-                + "id_pemesanan INTEGER PRIMARY KEY AUTOINCREMENT,"
-                + "id_user INTEGER NOT NULL REFERENCES users(id_user),"
-                + "id_pelanggan INTEGER NOT NULL REFERENCES pelanggan(id_pelanggan),"
-                + "tgl_pesan TEXT NOT NULL,"
-                + "total_bayar INTEGER NOT NULL)",
-
-            "CREATE TABLE IF NOT EXISTS detail_pemesanan ("
-                + "id_detail INTEGER PRIMARY KEY AUTOINCREMENT,"
-                + "id_pemesanan INTEGER NOT NULL REFERENCES pemesanan(id_pemesanan) ON DELETE CASCADE,"
-                + "id_tiket INTEGER NOT NULL REFERENCES tiket(id_tiket),"
-                + "jumlah INTEGER NOT NULL,"
-                + "harga_satuan INTEGER NOT NULL,"
-                + "total_harga INTEGER NOT NULL)"
-        };
-
-        try (Connection c = getConnection(); Statement st = c.createStatement()) {
-            for (String sql : schema) {
-                st.execute(sql);
-            }
-            seedAdmin(c);
-        } catch (SQLException e) {
-            throw new RuntimeException("Gagal menyiapkan database: " + e.getMessage(), e);
-        }
-    }
-
-    private static void seedAdmin(Connection c) throws SQLException {
-        try (Statement st = c.createStatement();
-             java.sql.ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM users WHERE role = 'ADMIN'")) {
-            if (rs.next() && rs.getInt(1) == 0) {
-                try (PreparedStatement ps = c.prepareStatement(
-                        "INSERT INTO users (username, nama, password, role) VALUES (?,?,?,?)")) {
-                    ps.setString(1, "admin");
-                    ps.setString(2, "Administrator");
-                    ps.setString(3, "admin123");
-                    ps.setString(4, "ADMIN");
-                    ps.executeUpdate();
+            if (Files.exists(luar)) {
+                try (InputStream in = Files.newInputStream(luar)) {
+                    PROPS.load(in);
+                }
+            } else {
+                try (InputStream in = Database.class.getResourceAsStream("/db.properties")) {
+                    if (in == null) {
+                        throw new AppException("File db.properties tidak ditemukan.");
+                    }
+                    PROPS.load(in);
                 }
             }
+            sudahDibaca = true;
+        } catch (IOException e) {
+            throw new AppException("Gagal membaca db.properties: " + e.getMessage(), e);
         }
+    }
+ 
+    public static Connection getConnection() throws AppException {
+        bacaKonfigurasi();
+        try {
+            return DriverManager.getConnection(
+                    PROPS.getProperty("db.url"),
+                    PROPS.getProperty("db.user"),
+                    PROPS.getProperty("db.password", ""));
+        } catch (SQLException e) {
+            throw new AppException("Tidak dapat terhubung ke database MySQL.\n"
+                    + "Pastikan MySQL berjalan dan db.properties sudah benar.\n"
+                    + "Detail: " + e.getMessage(), e);
+        }
+    }
+ 
+    /** Ubah SQLException menjadi AppException dengan pesan ramah. */
+    public static AppException bungkus(SQLException e) {
+        return new AppException("Terjadi kesalahan database: " + e.getMessage(), e);
+    }
+ 
+    public static boolean duplikat(SQLException e) {
+        return e.getErrorCode() == 1062;
+    }
+ 
+    public static boolean dipakaiTabelLain(SQLException e) {
+        return e.getErrorCode() == 1451 || e.getErrorCode() == 1452;
     }
 }
