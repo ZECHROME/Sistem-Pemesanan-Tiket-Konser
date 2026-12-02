@@ -26,7 +26,7 @@ import com.lowagie.text.pdf.PdfTemplate;
 import com.lowagie.text.pdf.PdfWriter;
 
 import id.PesanTiket.tiket.AppConfig;
-import id.PesanTiket.tiket.model.Laporan;
+import id.PesanTiket.tiket.model.LaporanRow;
 import id.PesanTiket.tiket.model.Pesanan;
  
 /** Pembuat file PDF memakai OpenPDF (paket com.lowagie.text). */
@@ -42,7 +42,7 @@ public final class PdfExporter {
  
     /** Ekspor laporan pemesanan ke PDF (A4 landscape). */
     public static void eksporLaporan(File tujuan, LocalDate dari, LocalDate sampai,
-                                     List<Laporan> data) throws AppException {
+                                     List<LaporanRow> data) throws AppException {
         Document doc = new Document(PageSize.A4.rotate(), 36, 36, 36, 48);
         try (FileOutputStream out = new FileOutputStream(tujuan)) {
             PdfWriter writer = PdfWriter.getInstance(doc, out);
@@ -67,7 +67,7 @@ public final class PdfExporter {
             int tiket = 0;
             long pendapatan = 0;
             Set<Integer> transaksi = new HashSet<>();
-            for (Laporan r : data) {
+            for (LaporanRow r : data) {
                 sel(tabel, Format.kodeDetail(r.getIdDetail()), F_BIASA, Element.ALIGN_CENTER, null);
                 sel(tabel, Format.kodePemesanan(r.getIdPemesanan()), F_BIASA, Element.ALIGN_CENTER, null);
                 sel(tabel, Format.kodeTiket(r.getIdTiket()), F_BIASA, Element.ALIGN_CENTER, null);

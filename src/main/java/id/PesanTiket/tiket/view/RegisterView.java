@@ -1,100 +1,84 @@
-package ui;
-
-import dao.UserDAO;
-import javafx.animation.PauseTransition;
+package id.PesanTiket.tiket.view;
+ 
+import id.PesanTiket.tiket.MainApp;
+import id.PesanTiket.tiket.dao.UserDAO;
+import id.PesanTiket.tiket.util.Alerts;
+import id.PesanTiket.tiket.util.AppException;
+import id.PesanTiket.tiket.util.Validator;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
+import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.util.Duration;
-
-import java.sql.SQLException;
-
-public class RegisterView {
-    private final StackPane root = new StackPane();
+ 
+/** Layar "User Register". */
+public class RegisterView extends StackPane {
+ 
+    private final MainApp app;
     private final UserDAO userDAO = new UserDAO();
-
-    public RegisterView() {
-        Label title = new Label("User Register");
-        title.setStyle(Styles.TITLE);
-        Label subtitle = new Label("Buat akun petugas baru.");
-        subtitle.setStyle(Styles.MUTED);
-        VBox header = new VBox(4, title, subtitle);
-        header.setAlignment(Pos.CENTER);
-        header.setPadding(new Insets(20));
-        header.setStyle(Styles.CARD_HEADER);
-
-        Label lblUser = new Label("Username:");
-        lblUser.setStyle(Styles.LABEL);
-        TextField tfUser = new TextField();
-        tfUser.setPromptText("Masukkan username...");
-
-        Label lblPass = new Label("Password:");
-        lblPass.setStyle(Styles.LABEL);
-        PasswordField pfPass = new PasswordField();
-        pfPass.setPromptText("Masukkan password...");
-
-        Label message = new Label();
-        message.setWrapText(true);
-        message.setStyle(Styles.ERROR);
-
+ 
+    private final TextField tfUsername = new TextField();
+    private final PasswordField pfPassword = new PasswordField();
+ 
+    public RegisterView(MainApp app) {
+        this.app = app;
+ 
+        Label judul = new Label("User Register");
+        judul.getStyleClass().add("page-title");
+        Label sub = new Label("Masukkan username dan password Anda");
+        sub.getStyleClass().add("subtitle");
+        VBox kepala = new VBox(4, judul, sub);
+        kepala.setAlignment(Pos.CENTER);
+ 
+        tfUsername.setPromptText("Masukkan username...");
+        pfPassword.setPromptText("Minimal 6 karakter");
+ 
         Button btnBack = new Button("Back");
-        btnBack.setStyle(Styles.BUTTON);
         Button btnRegister = new Button("Register");
-        btnRegister.setStyle(Styles.BUTTON_PRIMARY);
         btnRegister.setDefaultButton(true);
-
-        HBox buttons = new HBox(10, btnBack, btnRegister);
-        buttons.setAlignment(Pos.CENTER);
-
-        VBox form = new VBox(8, lblUser, tfUser, lblPass, pfPass, message, buttons);
-        form.setPadding(new Insets(20));
-
-        VBox card = new VBox(header, form);
-        card.setMaxWidth(380);
-        card.setMaxHeight(VBox.USE_PREF_SIZE);
-        card.setStyle(Styles.CARD);
-
-        root.getChildren().add(card);
-        root.setStyle(Styles.PAGE_BG);
-
-        btnBack.setOnAction(e -> SceneManager.showLogin());
-        btnRegister.setOnAction(e -> {
-            String username = tfUser.getText().trim();
-            String password = pfPass.getText();
-
-            if (username.isEmpty() || password.isEmpty()) {
-                message.setStyle(Styles.ERROR);
-                message.setText("Semua data wajib diisi.");
-                return;
-            }
-            try {
-                if (userDAO.usernameExists(username)) {
-                    message.setStyle(Styles.ERROR);
-                    message.setText("Username sudah terdaftar.");
-                    return;
-                }
-                userDAO.registerPetugas(username, password);
-                message.setStyle(Styles.SUCCESS);
-                message.setText("Registrasi berhasil. Kembali ke halaman login...");
-                btnRegister.setDisable(true);
-                PauseTransition pause = new PauseTransition(Duration.seconds(1.2));
-                pause.setOnFinished(ev -> SceneManager.showLogin());
-                pause.play();
-            } catch (SQLException ex) {
-                message.setStyle(Styles.ERROR);
-                message.setText("Gagal menyimpan data: " + ex.getMessage());
-            }
-        });
+        btnBack.setPrefWidth(110);
+        btnRegister.setPrefWidth(110);
+        btnBack.setOnAction(e -> app.tampilkanLogin(null));
+        btnRegister.setOnAction(e -> prosesRegister());
+        HBox tombol = new HBox(14, btnBack, btnRegister);
+        tombol.setAlignment(Pos.CENTER);
+ 
+        VBox kartu = new VBox(10,
+                kepala,
+                new Label("Username:"), tfUsername,
+                new Label("Password:"), pfPassword,
+                new Separator(), tombol);
+        kartu.getStyleClass().add("login-card");
+        kartu.setMaxWidth(440);
+        kartu.setPadding(new Insets(28, 40, 28, 40));
+ 
+        setAlignment(Pos.CENTER);
+        getChildren().add(kartu);
     }
-
-    public Parent getRoot() {
-        return root;
+ 
+    private void prosesRegister() {
+        String username = tfUsername.getText().trim();
+        String password = pfPassword.getText();
+        if (!Validator.usernameValid(username)) {
+            Alerts.peringatan("Register",
+                    "Username 4-30 karakter, hanya huruf, angka, dan garis bawah (_).");
+            return;
+        }
+        if (!Validator.passwordValid(password)) {
+            Alerts.peringatan("Register", "Password minimal 6 karakter.");
+            return;
+        }
+        try {
+            userDAO.register(username, password);
+            Alerts.info("Register", "Registrasi berhasil. Silakan login.");
+            app.tampilkanLogin(username);
+        } catch (AppException ex) {
+            Alerts.error("Register gagal", ex.getMessage());
+        }
     }
 }

@@ -11,7 +11,7 @@ import java.util.List;
 
 import id.PesanTiket.tiket.db.Database;
 import id.PesanTiket.tiket.model.JenisTiket;
-import id.PesanTiket.tiket.model.Laporan;
+import id.PesanTiket.tiket.model.LaporanRow;
 import id.PesanTiket.tiket.util.AppException;
  
 public class LaporanDAO {
@@ -22,7 +22,7 @@ public class LaporanDAO {
      * @param kata     kata kunci nama / No. HP (boleh kosong)
      * @param idUser   bila tidak null, hanya transaksi milik user ini (untuk role USER)
      */
-    public List<Laporan> cari(LocalDate dari, LocalDate sampai, String kata, Integer idUser)
+    public List<LaporanRow> cari(LocalDate dari, LocalDate sampai, String kata, Integer idUser)
             throws AppException {
         StringBuilder sql = new StringBuilder(
                 "SELECT id_detail, id_pemesanan, id_tiket, nama, no_hp, email, jumlah, jenis, "
@@ -37,7 +37,7 @@ public class LaporanDAO {
         }
         sql.append("ORDER BY id_detail");
  
-        List<Laporan> hasil = new ArrayList<>();
+        List<LaporanRow> hasil = new ArrayList<>();
         try (Connection c = Database.getConnection();
              PreparedStatement ps = c.prepareStatement(sql.toString())) {
             int i = 1;
@@ -53,7 +53,7 @@ public class LaporanDAO {
             }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    hasil.add(new Laporan(
+                    hasil.add(new LaporanRow(
                             rs.getInt("id_detail"), rs.getInt("id_pemesanan"), rs.getInt("id_tiket"),
                             rs.getString("nama"), rs.getString("no_hp"), rs.getString("email"),
                             rs.getInt("jumlah"), JenisTiket.valueOf(rs.getString("jenis")),

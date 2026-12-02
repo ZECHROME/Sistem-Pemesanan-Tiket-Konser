@@ -1,7 +1,7 @@
 package id.PesanTiket.tiket.model;
  
 /** Satu baris pada tabel/PDF laporan. */
-public class Laporan {
+public class LaporanRow {
     private final int idDetail;
     private final int idPemesanan;
     private final int idTiket;

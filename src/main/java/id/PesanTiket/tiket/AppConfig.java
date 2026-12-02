@@ -3,7 +3,7 @@ package id.PesanTiket.tiket;
 /** Konstanta aplikasi yang dipakai di banyak kelas. */
 public final class AppConfig {
  
-    public static final String APP_NAME = "JMK48";
+    public static final String APP_NAME = "PESAN TIKET";
  
    
     public static final int DISKON_MEMBER = 50_000;
