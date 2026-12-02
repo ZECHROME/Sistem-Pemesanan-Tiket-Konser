@@ -18,7 +18,7 @@ CREATE TABLE users (
     created_at     TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
  
--- Daftar member: pemesan dengan No. HP terdaftar mendapat diskon
+
 CREATE TABLE member (
     id_member  INT AUTO_INCREMENT PRIMARY KEY,
     no_hp      VARCHAR(15)  NOT NULL UNIQUE,
